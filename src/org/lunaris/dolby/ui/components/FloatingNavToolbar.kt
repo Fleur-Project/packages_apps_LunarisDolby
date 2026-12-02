@@ -9,7 +9,6 @@ package org.lunaris.dolby.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -78,9 +77,7 @@ fun FloatingNavToolbar(
     val selectedIndex = routes.indexOf(currentRoute).coerceAtLeast(0)
 
     Surface(
-        modifier = modifier
-            .widthIn(max = 440.dp)
-            .animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec()),
+        modifier = modifier.widthIn(max = 440.dp),
         shape = RoundedCornerShape(34.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
@@ -179,9 +176,19 @@ private fun NavToolbarItem(
         label = "navigation_content_color",
     )
 
+    val horizontalPadding by animateDpAsState(
+        targetValue = if (selected) 16.dp else 13.dp,
+        animationSpec = if (selected) {
+            MaterialTheme.motionScheme.defaultSpatialSpec()
+        } else {
+            MaterialTheme.motionScheme.fastSpatialSpec()
+        },
+        label = "navigation_padding",
+    )
+
     Row(
         modifier = modifier
-            .sizeIn(minWidth = 54.dp, minHeight = 52.dp)
+            .sizeIn(minWidth = 50.dp, minHeight = 52.dp)
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
@@ -196,7 +203,7 @@ private fun NavToolbarItem(
                 onClick = onClick,
             )
             .semantics { contentDescription = label }
-            .padding(horizontal = if (selected) 18.dp else 15.dp, vertical = 14.dp),
+            .padding(horizontal = horizontalPadding, vertical = 14.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -230,9 +237,11 @@ private fun NavToolbarItem(
                 Text(
                     text = label,
                     modifier = Modifier
-                        .padding(start = 8.dp)
+                        .padding(start = 6.dp)
+                        .widthIn(max = 90.dp)
                         .clearAndSetSemantics {},
                     maxLines = 1,
+                    softWrap = false,
                     overflow = TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.labelLargeEmphasized,
                 )
