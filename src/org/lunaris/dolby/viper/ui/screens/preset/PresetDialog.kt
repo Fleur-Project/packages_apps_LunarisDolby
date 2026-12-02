@@ -1,21 +1,20 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package org.lunaris.dolby.viper.ui.screens.preset
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.SettingsBackupRestore
-import androidx.compose.material.icons.filled.Sync
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.LibraryMusic
+import androidx.compose.material.icons.rounded.SettingsBackupRestore
+import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -25,11 +24,8 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.window.DialogProperties
 import org.lunaris.dolby.R
 import org.lunaris.dolby.viper.data.model.Preset
 import org.lunaris.dolby.viper.ui.components.ConfirmDialog
@@ -38,6 +34,7 @@ import org.lunaris.dolby.viper.ui.components.DialogCard
 import org.lunaris.dolby.viper.ui.components.DialogEmptyState
 import org.lunaris.dolby.viper.ui.components.DialogIconActionRow
 import org.lunaris.dolby.viper.ui.components.DialogListCard
+import org.lunaris.dolby.viper.ui.components.ExpressiveViperDialog
 import org.lunaris.dolby.viper.ui.components.IconActionItem
 import org.lunaris.dolby.viper.ui.components.InfoRow
 import org.lunaris.dolby.viper.ui.components.InputDialog
@@ -153,106 +150,89 @@ fun PresetDialog(
         )
     }
 
-    AlertDialog(
-        modifier = Modifier.fillMaxWidth(0.9f),
-        properties = DialogProperties(usePlatformDefaultWidth = false),
-        onDismissRequest = onDismiss,
-        title = {
-            if (selectedPreset != null) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    IconButton(onClick = { selectedPresetId = -1L }) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.action_back),
-                        )
-                    }
-                    Text(
-                        text = selectedPreset.name,
-                        style = MaterialTheme.typography.headlineSmall,
-                        modifier = Modifier.weight(1f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    IconButton(onClick = {
+    ExpressiveViperDialog(
+        title = selectedPreset?.name ?: stringResource(R.string.menu_presets),
+        icon = Icons.Rounded.LibraryMusic,
+        onBack = if (selectedPreset != null) ({ selectedPresetId = -1L }) else null,
+        headerAction = if (selectedPreset != null) {
+            {
+                FilledTonalIconButton(
+                    onClick = {
                         renameInitialName = selectedPreset.name
                         renamingId = selectedPreset.id
-                    }) {
-                        Icon(
-                            Icons.Default.Edit,
-                            contentDescription = stringResource(R.string.action_rename),
-                        )
-                    }
-                }
-            } else {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
+                    },
+                    colors = IconButtonDefaults.filledTonalIconButtonColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        contentColor = MaterialTheme.colorScheme.onSurface,
+                    ),
                 ) {
-                    Text(stringResource(R.string.menu_presets))
-                    IconButton(onClick = onDismiss) {
-                        Icon(
-                            Icons.Default.Close,
-                            contentDescription = stringResource(R.string.action_close),
-                        )
-                    }
+                    Icon(
+                        imageVector = Icons.Rounded.Edit,
+                        contentDescription = stringResource(R.string.action_rename),
+                    )
                 }
             }
-        },
-        text = {
-            if (selectedPreset != null) {
-                PresetDetailView(
-                    preset = selectedPreset,
-                    onLoad = { loadTarget = selectedPreset },
-                    onUpdate = { updateTarget = selectedPreset },
-                    onDelete = { deleteTarget = selectedPreset },
-                )
-            } else {
-                if (presets.isEmpty()) {
-                    DialogEmptyState(text = stringResource(R.string.preset_empty))
-                } else {
-                    DialogListCard {
-                        items(presets, key = { it.id }) { preset ->
-                            PresetRow(
-                                preset = preset,
-                                onSelect = { selectedPresetId = preset.id },
-                            )
-                            if (preset.id != presets.last().id) {
-                                RowDivider()
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            if (selectedPreset == null) {
+        } else null,
+        footer = if (selectedPreset == null) {
+            {
                 DialogButtonRow {
                     OutlinedButton(
                         onClick = { showClearAllConfirm = true },
                         modifier = Modifier.weight(1f),
                         enabled = presets.isNotEmpty(),
-                        colors =
-                            ButtonDefaults.outlinedButtonColors(
-                                contentColor = MaterialTheme.colorScheme.error,
-                            ),
+                        shape = CircleShape,
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            contentColor = MaterialTheme.colorScheme.error,
+                        ),
                     ) {
-                        Text(stringResource(R.string.preset_clear_all))
+                        Text(
+                            text = stringResource(R.string.preset_clear_all),
+                            style = MaterialTheme.typography.labelLargeEmphasized,
+                        )
                     }
                     Button(
                         onClick = { showSaveInput = true },
                         modifier = Modifier.weight(1f),
+                        shape = CircleShape,
                     ) {
-                        Text(stringResource(R.string.preset_save_current))
+                        Text(
+                            text = stringResource(R.string.preset_save_current),
+                            style = MaterialTheme.typography.labelLargeEmphasized,
+                        )
                     }
                 }
             }
-        },
-        dismissButton = {},
-    )
+        } else null,
+        onDismiss = onDismiss,
+    ) {
+        if (selectedPreset != null) {
+            PresetDetailView(
+                preset = selectedPreset,
+                onLoad = { loadTarget = selectedPreset },
+                onUpdate = { updateTarget = selectedPreset },
+                onDelete = { deleteTarget = selectedPreset },
+            )
+        } else {
+            if (presets.isEmpty()) {
+                DialogEmptyState(
+                    text = stringResource(R.string.preset_empty),
+                    icon = Icons.Rounded.LibraryMusic,
+                )
+            } else {
+                DialogListCard {
+                    items(presets, key = { it.id }) { preset ->
+                        PresetRow(
+                            preset = preset,
+                            onSelect = { selectedPresetId = preset.id },
+                        )
+                        if (preset.id != presets.last().id) {
+                            RowDivider()
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
 
 @Composable
@@ -289,17 +269,17 @@ private fun PresetDetailView(
         RowDivider()
         DialogIconActionRow {
             IconActionItem(
-                icon = Icons.Default.SettingsBackupRestore,
+                icon = Icons.Rounded.SettingsBackupRestore,
                 label = stringResource(R.string.action_load),
                 onClick = onLoad,
             )
             IconActionItem(
-                icon = Icons.Default.Sync,
+                icon = Icons.Rounded.Sync,
                 label = stringResource(R.string.action_update),
                 onClick = onUpdate,
             )
             IconActionItem(
-                icon = Icons.Default.Delete,
+                icon = Icons.Rounded.Delete,
                 label = stringResource(R.string.action_delete),
                 onClick = onDelete,
                 tint = MaterialTheme.colorScheme.error,

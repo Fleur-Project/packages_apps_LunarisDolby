@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package org.lunaris.dolby.viper.ui.screens.debug
 
 import android.content.Context
@@ -15,21 +17,23 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.DoNotDisturb
-import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.rounded.BugReport
+import androidx.compose.material.icons.rounded.Clear
+import androidx.compose.material.icons.rounded.ClearAll
+import androidx.compose.material.icons.rounded.DoNotDisturb
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -38,19 +42,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.DialogProperties
 import org.lunaris.dolby.R
-import org.lunaris.dolby.viper.ui.components.ConfirmDialog
-import org.lunaris.dolby.viper.ui.components.DialogCard
-import org.lunaris.dolby.viper.ui.components.IconActionItem
-import org.lunaris.dolby.viper.ui.components.UiDimens
 import org.lunaris.dolby.ui.theme.log_level_debug
 import org.lunaris.dolby.ui.theme.log_level_error
 import org.lunaris.dolby.ui.theme.log_level_info
@@ -58,6 +57,11 @@ import org.lunaris.dolby.ui.theme.log_level_unspecified
 import org.lunaris.dolby.ui.theme.log_level_warn
 import org.lunaris.dolby.ui.theme.log_source_app
 import org.lunaris.dolby.ui.theme.log_source_driver
+import org.lunaris.dolby.viper.ui.components.ConfirmDialog
+import org.lunaris.dolby.viper.ui.components.DialogCard
+import org.lunaris.dolby.viper.ui.components.ExpressiveViperDialog
+import org.lunaris.dolby.viper.ui.components.IconActionItem
+import org.lunaris.dolby.viper.ui.components.UiDimens
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -116,82 +120,26 @@ fun DebugLogDialog(
         )
     }
 
-    AlertDialog(
-        modifier = Modifier.fillMaxWidth(0.9f),
-        properties = DialogProperties(usePlatformDefaultWidth = false),
-        onDismissRequest = onDismiss,
-        title = {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(stringResource(R.string.debug_log_title))
-                IconButton(onClick = onDismiss) {
-                    Icon(
-                        Icons.Default.Close,
-                        contentDescription = stringResource(R.string.action_close),
-                    )
-                }
-            }
-        },
-        text = {
-            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                val listHeight = maxHeight * 0.6f
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    SearchField(searchQuery) { searchQuery = it }
-                    SourceFilterRow(sourceFilter) { sourceFilter = it }
-                    LevelFilterRow(levelFilter) { levelFilter = it }
-
-                    StreamErrorBanner(state.appStreamError, state.driverStreamError)
-
-                    Text(
-                        text = "${filteredEntries.size} / ${state.totalCount}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(bottom = UiDimens.XSmall),
-                    )
-
-                    DialogCard {
-                        LazyColumn(
-                            state = listState,
-                            modifier =
-                                Modifier
-                                    .fillMaxWidth()
-                                    .height(listHeight)
-                                    .padding(UiDimens.Large),
-                        ) {
-                            items(filteredEntries) { entry ->
-                                Text(
-                                    text = entry.raw,
-                                    fontFamily = FontFamily.Monospace,
-                                    fontSize = 10.sp,
-                                    color = colorForEntry(entry),
-                                    modifier = Modifier.padding(vertical = UiDimens.Hairline),
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        confirmButton = {},
-        dismissButton = {
+    ExpressiveViperDialog(
+        title = stringResource(R.string.debug_log_title),
+        subtitle = "${filteredEntries.size} / ${state.totalCount}",
+        icon = Icons.Rounded.BugReport,
+        footer = {
             Row(modifier = Modifier.fillMaxWidth()) {
                 IconActionItem(
-                    icon = Icons.Default.Clear,
+                    icon = Icons.Rounded.ClearAll,
                     label = stringResource(R.string.action_clear),
                     onClick = { state.clear() },
                     modifier = Modifier.weight(1f),
                 )
                 IconActionItem(
-                    icon = Icons.Default.Download,
+                    icon = Icons.Rounded.Download,
                     label = stringResource(R.string.debug_export_action),
                     onClick = { showExportConfirm = true },
                     modifier = Modifier.weight(1f),
                 )
                 IconActionItem(
-                    icon = Icons.Default.DoNotDisturb,
+                    icon = Icons.Rounded.DoNotDisturb,
                     label = stringResource(R.string.debug_disable_debug),
                     onClick = onDisableDebug,
                     tint = MaterialTheme.colorScheme.error,
@@ -199,7 +147,42 @@ fun DebugLogDialog(
                 )
             }
         },
-    )
+        onDismiss = onDismiss,
+    ) {
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            val listHeight = (maxHeight * 0.55f).coerceAtLeast(200.dp).coerceAtMost(360.dp)
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                SearchField(searchQuery) { searchQuery = it }
+                SourceFilterRow(sourceFilter) { sourceFilter = it }
+                LevelFilterRow(levelFilter) { levelFilter = it }
+
+                StreamErrorBanner(state.appStreamError, state.driverStreamError)
+
+                DialogCard {
+                    LazyColumn(
+                        state = listState,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(listHeight)
+                            .padding(UiDimens.Large),
+                    ) {
+                        items(filteredEntries) { entry ->
+                            Text(
+                                text = entry.raw,
+                                fontFamily = FontFamily.Monospace,
+                                fontSize = 10.sp,
+                                color = colorForEntry(entry),
+                                modifier = Modifier.padding(vertical = UiDimens.Hairline),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
 
 @Composable
@@ -207,29 +190,51 @@ private fun SearchField(
     value: String,
     onChange: (String) -> Unit,
 ) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = onChange,
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .padding(bottom = UiDimens.Medium),
-        placeholder = { Text(stringResource(R.string.debug_search_hint)) },
-        leadingIcon = {
-            Icon(
-                Icons.Default.Search,
-                contentDescription = null,
-                modifier = Modifier.size(UiDimens.IconSmall),
-            )
-        },
-        singleLine = true,
-        textStyle = MaterialTheme.typography.bodySmall,
-        colors =
-            OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = MaterialTheme.colorScheme.primary,
-                unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f),
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    ) {
+        TextField(
+            value = value,
+            onValueChange = onChange,
+            modifier = Modifier.fillMaxWidth(),
+            placeholder = {
+                Text(
+                    text = stringResource(R.string.debug_search_hint),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            },
+            leadingIcon = {
+                Icon(
+                    Icons.Rounded.Search,
+                    contentDescription = null,
+                    modifier = Modifier.size(UiDimens.IconSmall),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            },
+            trailingIcon = {
+                if (value.isNotEmpty()) {
+                    IconButton(onClick = { onChange("") }) {
+                        Icon(
+                            Icons.Rounded.Clear,
+                            contentDescription = stringResource(R.string.action_clear),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            },
+            singleLine = true,
+            textStyle = MaterialTheme.typography.bodySmall,
+            colors = TextFieldDefaults.colors(
+                focusedContainerColor = Color.Transparent,
+                unfocusedContainerColor = Color.Transparent,
+                focusedIndicatorColor = Color.Transparent,
+                unfocusedIndicatorColor = Color.Transparent,
+                cursorColor = MaterialTheme.colorScheme.primary,
             ),
-    )
+        )
+    }
 }
 
 @Composable
@@ -242,6 +247,7 @@ private fun SourceFilterRow(
             FilterChip(
                 selected = selected == option,
                 onClick = { onSelect(option) },
+                shape = CircleShape,
                 label = { Text(sourceLabel(option), style = MaterialTheme.typography.labelSmall) },
                 colors =
                     FilterChipDefaults.filterChipColors(
@@ -264,6 +270,7 @@ private fun LevelFilterRow(
             FilterChip(
                 selected = selected == option,
                 onClick = { onSelect(option) },
+                shape = CircleShape,
                 label = { Text(levelLabel(option), style = MaterialTheme.typography.labelSmall) },
                 colors =
                     FilterChipDefaults.filterChipColors(
@@ -282,8 +289,7 @@ private fun FilterRow(content: @Composable () -> Unit) {
         modifier =
             Modifier
                 .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
-                .padding(bottom = UiDimens.XSmall),
+                .horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(UiDimens.XSmall),
     ) { content() }
 }

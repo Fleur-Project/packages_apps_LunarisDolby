@@ -1,42 +1,36 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package org.lunaris.dolby.viper.ui.screens.device
 
 import android.text.format.DateUtils
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Headphones
-import androidx.compose.material.icons.filled.SettingsBackupRestore
-import androidx.compose.material.icons.filled.Speaker
-import androidx.compose.material.icons.filled.Sync
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Headphones
+import androidx.compose.material.icons.rounded.SettingsBackupRestore
+import androidx.compose.material.icons.rounded.Speaker
+import androidx.compose.material.icons.rounded.SpeakerGroup
+import androidx.compose.material.icons.rounded.Sync
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.window.DialogProperties
 import org.lunaris.dolby.R
 import org.lunaris.dolby.viper.data.model.DeviceSettings
 import org.lunaris.dolby.viper.ui.components.ConfirmDialog
 import org.lunaris.dolby.viper.ui.components.DialogCard
 import org.lunaris.dolby.viper.ui.components.DialogEmptyState
 import org.lunaris.dolby.viper.ui.components.DialogIconActionRow
+import org.lunaris.dolby.viper.ui.components.ExpressiveViperDialog
 import org.lunaris.dolby.viper.ui.components.IconActionItem
 import org.lunaris.dolby.viper.ui.components.InfoRow
 import org.lunaris.dolby.viper.ui.components.InputDialog
@@ -124,83 +118,61 @@ fun DeviceDialog(
         )
     }
 
-    AlertDialog(
-        modifier = Modifier.fillMaxWidth(0.9f),
-        properties = DialogProperties(usePlatformDefaultWidth = false),
-        onDismissRequest = onDismiss,
-        title = {
-            if (selectedDevice != null) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    IconButton(onClick = { selectedDeviceId = null }) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.action_back),
-                        )
-                    }
-                    Text(
-                        text = selectedDevice.deviceName,
-                        style = MaterialTheme.typography.headlineSmall,
-                        modifier = Modifier.weight(1f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    IconButton(onClick = {
+    ExpressiveViperDialog(
+        title = selectedDevice?.deviceName ?: stringResource(R.string.device_dialog_title),
+        subtitle = if (selectedDevice != null) {
+            deviceTypeName(selectedDevice)
+        } else {
+            null
+        },
+        icon = Icons.Rounded.SpeakerGroup,
+        onBack = if (selectedDevice != null) ({ selectedDeviceId = null }) else null,
+        headerAction = if (selectedDevice != null) {
+            {
+                FilledTonalIconButton(
+                    onClick = {
                         renameInput = selectedDevice.deviceName
                         renamingDeviceId = selectedDevice.deviceId
-                    }) {
-                        Icon(
-                            Icons.Default.Edit,
-                            contentDescription = stringResource(R.string.action_rename),
-                        )
-                    }
-                }
-            } else {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
+                    },
+                    colors = IconButtonDefaults.filledTonalIconButtonColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        contentColor = MaterialTheme.colorScheme.onSurface,
+                    ),
                 ) {
-                    Text(stringResource(R.string.device_dialog_title))
-                    IconButton(onClick = onDismiss) {
-                        Icon(
-                            Icons.Default.Close,
-                            contentDescription = stringResource(R.string.action_close),
-                        )
-                    }
+                    Icon(
+                        imageVector = Icons.Rounded.Edit,
+                        contentDescription = stringResource(R.string.action_rename),
+                    )
                 }
             }
-        },
-        text = {
-            if (selectedDevice != null) {
-                DeviceDetailView(
-                    device = selectedDevice,
-                    isActive = selectedDevice.deviceId == activeDeviceId,
-                    onLoad = {
-                        loadTargetDevice = selectedDevice
-                        showLoadConfirm = true
-                    },
-                    onUpdate = {
-                        updateTargetDevice = selectedDevice
-                        showUpdateConfirm = true
-                    },
-                    onDelete = {
-                        deleteTargetDevice = selectedDevice
-                        showDeleteConfirm = true
-                    },
-                )
-            } else {
-                DeviceListView(
-                    devices = devices,
-                    activeDeviceId = activeDeviceId,
-                    onSelect = { selectedDeviceId = it.deviceId },
-                )
-            }
-        },
-        confirmButton = {},
-    )
+        } else null,
+        onDismiss = onDismiss,
+    ) {
+        if (selectedDevice != null) {
+            DeviceDetailView(
+                device = selectedDevice,
+                isActive = selectedDevice.deviceId == activeDeviceId,
+                onLoad = {
+                    loadTargetDevice = selectedDevice
+                    showLoadConfirm = true
+                },
+                onUpdate = {
+                    updateTargetDevice = selectedDevice
+                    showUpdateConfirm = true
+                },
+                onDelete = {
+                    deleteTargetDevice = selectedDevice
+                    showDeleteConfirm = true
+                },
+            )
+        } else {
+            DeviceListView(
+                devices = devices,
+                activeDeviceId = activeDeviceId,
+                onSelect = { selectedDeviceId = it.deviceId },
+            )
+        }
+    }
 }
 
 @Composable
@@ -210,7 +182,10 @@ private fun DeviceListView(
     onSelect: (DeviceSettings) -> Unit,
 ) {
     if (devices.isEmpty()) {
-        DialogEmptyState(text = stringResource(R.string.device_no_devices))
+        DialogEmptyState(
+            text = stringResource(R.string.device_no_devices),
+            icon = Icons.Rounded.SpeakerGroup,
+        )
         return
     }
 
@@ -309,17 +284,17 @@ private fun DeviceDetailView(
         RowDivider()
         DialogIconActionRow {
             IconActionItem(
-                icon = Icons.Default.SettingsBackupRestore,
+                icon = Icons.Rounded.SettingsBackupRestore,
                 label = stringResource(R.string.action_load),
                 onClick = onLoad,
             )
             IconActionItem(
-                icon = Icons.Default.Sync,
+                icon = Icons.Rounded.Sync,
                 label = stringResource(R.string.action_update),
                 onClick = onUpdate,
             )
             IconActionItem(
-                icon = Icons.Default.Delete,
+                icon = Icons.Rounded.Delete,
                 label = stringResource(R.string.action_delete),
                 onClick = onDelete,
                 enabled = canDelete,
@@ -336,8 +311,8 @@ private fun DeviceDetailView(
 
 private fun deviceIcon(device: DeviceSettings) =
     when {
-        device.isHeadphone -> Icons.Default.Headphones
-        else -> Icons.Default.Speaker
+        device.isHeadphone -> Icons.Rounded.Headphones
+        else -> Icons.Rounded.Speaker
     }
 
 @Composable

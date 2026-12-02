@@ -1,40 +1,58 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package org.lunaris.dolby.viper.ui.components
 
-import android.graphics.Color.argb
 import android.graphics.Paint
 import android.graphics.Typeface
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.RestartAlt
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Equalizer
+import androidx.compose.material.icons.rounded.RestartAlt
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -48,11 +66,18 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.launch
 import org.lunaris.dolby.R
+import org.lunaris.dolby.ui.components.expressivePress
 import org.lunaris.dolby.utils.HapticFeedbackHelper
 import org.lunaris.dolby.utils.rememberHapticFeedback
 import org.lunaris.dolby.viper.data.model.EqPreset
@@ -72,12 +97,15 @@ fun EqCurveGraph(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     bandCount: Int = 10,
+    interactive: Boolean = true,
 ) {
     val freqLabels = BuiltinPresets.eqGraphLabelsForCount(bandCount)
     val primary = MaterialTheme.colorScheme.primary
     val surfaceDark = MaterialTheme.colorScheme.surfaceContainerHighest
     val onSurfaceVariant = MaterialTheme.colorScheme.onSurfaceVariant
+    val borderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
     val density = LocalDensity.current
+    val interactionSource = remember { MutableInteractionSource() }
 
     val graphModifier =
         if (modifier == Modifier) {
@@ -88,13 +116,26 @@ fun EqCurveGraph(
             modifier.fillMaxWidth()
         }
 
+    val shape = RoundedCornerShape(20.dp)
     Surface(
-        modifier =
-            graphModifier
-                .clip(RoundedCornerShape(UiDimens.Large))
-                .clickable { onClick() },
+        modifier = graphModifier
+            .then(
+                if (interactive) {
+                    Modifier
+                        .expressivePress(interactionSource, scaleDown = 0.985f)
+                        .clip(shape)
+                        .clickable(
+                            interactionSource = interactionSource,
+                            indication = androidx.compose.foundation.LocalIndication.current,
+                            onClick = onClick,
+                        )
+                } else {
+                    Modifier.clip(shape)
+                },
+            ),
         color = surfaceDark,
-        shape = RoundedCornerShape(UiDimens.Large),
+        shape = shape,
+        border = BorderStroke(1.dp, borderColor),
     ) {
         Canvas(modifier = Modifier.fillMaxWidth()) {
             val paddingLeft = UiDimens.ChipHeight.toPx()
@@ -107,14 +148,14 @@ fun EqCurveGraph(
 
             val gridPaint =
                 Paint().apply {
-                    color = argb(25, 255, 255, 255)
+                    color = onSurfaceVariant.copy(alpha = 0.16f).toArgb()
                     strokeWidth = 1f
                     style = Paint.Style.STROKE
                 }
 
             val freqTextPaint =
                 Paint().apply {
-                    color = onSurfaceVariant.hashCode()
+                    color = onSurfaceVariant.toArgb()
                     textSize =
                         with(density) {
                             (if (bandCount > 15) UiDimens.GraphLabelSmall else UiDimens.GraphLabel).toPx()
@@ -126,7 +167,7 @@ fun EqCurveGraph(
 
             val dbLabelPaint =
                 Paint().apply {
-                    color = argb(120, 255, 255, 255)
+                    color = onSurfaceVariant.copy(alpha = 0.65f).toArgb()
                     textSize = with(density) { UiDimens.Medium.toPx() }
                     textAlign = Paint.Align.RIGHT
                     isAntiAlias = true
@@ -135,7 +176,7 @@ fun EqCurveGraph(
 
             val valuePaint =
                 Paint().apply {
-                    color = primary.hashCode()
+                    color = primary.toArgb()
                     textSize = with(density) { UiDimens.Medium.toPx() }
                     textAlign = Paint.Align.CENTER
                     isAntiAlias = true
@@ -316,24 +357,77 @@ fun EqEditDialog(
     var showSaveDialog by remember { mutableStateOf(false) }
     var deletePresetId by remember { mutableStateOf<Long?>(null) }
 
-    AlertDialog(
+    Dialog(
         onDismissRequest = onDismiss,
-        title = {
-            Text(
-                text = stringResource(R.string.section_equalizer),
-                style = MaterialTheme.typography.titleMedium,
-            )
-        },
-        text = {
-            Column {
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        Card(
+            modifier = Modifier
+                .fillMaxWidth(0.93f)
+                .heightIn(max = 680.dp),
+            shape = MaterialTheme.shapes.extraLarge,
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+            ),
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Surface(
+                        modifier = Modifier.size(46.dp),
+                        shape = MaterialShapes.Cookie9Sided.toShape(),
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Rounded.Equalizer,
+                                contentDescription = null,
+                                modifier = Modifier.size(22.dp),
+                            )
+                        }
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.section_equalizer),
+                            style = MaterialTheme.typography.titleLargeEmphasized,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Text(
+                            text = stringResource(R.string.label_eq_n_bands, bandCount),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    FilledTonalIconButton(
+                        onClick = onDismiss,
+                        colors = IconButtonDefaults.filledTonalIconButtonColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            contentColor = MaterialTheme.colorScheme.onSurface,
+                        ),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Close,
+                            contentDescription = stringResource(R.string.action_close),
+                        )
+                    }
+                }
+
                 EqCurveGraph(
                     bands = localBands.toList(),
                     onClick = {},
                     modifier = Modifier.height(UiDimens.EqEditGraphHeight),
                     bandCount = bandCount,
+                    interactive = false,
                 )
-
-                Spacer(modifier = Modifier.height(UiDimens.Large))
 
                 val presetNames = presets.map { resolvePresetName(it) }
                 val selectedPresetName =
@@ -347,142 +441,196 @@ fun EqEditDialog(
                     onOptionSelected = { index, _ -> onPresetSelect(presets[index].id) },
                 )
 
-                Spacer(modifier = Modifier.height(UiDimens.XSmall))
-
                 FlowRow(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(UiDimens.Medium),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    TextButton(onClick = { showSaveDialog = true }) {
-                        Icon(
-                            Icons.Default.Add,
-                            contentDescription = null,
-                            modifier = Modifier.size(UiDimens.Standard),
-                        )
-                        Spacer(modifier = Modifier.width(UiDimens.XSmall))
-                        Text(stringResource(R.string.action_save))
-                    }
-                    TextButton(
-                        onClick = { deletePresetId = presetId },
-                        enabled = presetId != null,
+                    FilledTonalButton(
+                        onClick = { showSaveDialog = true },
+                        shape = CircleShape,
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
                     ) {
                         Icon(
-                            Icons.Default.Delete,
+                            Icons.Rounded.Add,
                             contentDescription = null,
-                            modifier = Modifier.size(UiDimens.Standard),
+                            modifier = Modifier.size(16.dp),
                         )
-                        Spacer(modifier = Modifier.width(UiDimens.XSmall))
-                        Text(stringResource(R.string.action_delete))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = stringResource(R.string.action_save),
+                            style = MaterialTheme.typography.labelLargeEmphasized,
+                        )
                     }
-                    TextButton(onClick = {
-                        for (i in localBands.indices) {
-                            localBands[i] = 0f
-                        }
-                        onReset()
-                    }) {
+                    OutlinedButton(
+                        onClick = { deletePresetId = presetId },
+                        enabled = presetId != null,
+                        shape = CircleShape,
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            contentColor = MaterialTheme.colorScheme.error,
+                        ),
+                    ) {
                         Icon(
-                            Icons.Default.RestartAlt,
+                            Icons.Rounded.Delete,
                             contentDescription = null,
-                            modifier = Modifier.size(UiDimens.Standard),
+                            modifier = Modifier.size(16.dp),
                         )
-                        Spacer(modifier = Modifier.width(UiDimens.XSmall))
-                        Text(stringResource(R.string.action_reset_eq_bands))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = stringResource(R.string.action_delete),
+                            style = MaterialTheme.typography.labelLargeEmphasized,
+                        )
+                    }
+                    TextButton(
+                        onClick = {
+                            for (i in localBands.indices) {
+                                localBands[i] = 0f
+                            }
+                            onReset()
+                        },
+                        shape = CircleShape,
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                    ) {
+                        Icon(
+                            Icons.Rounded.RestartAlt,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = stringResource(R.string.action_reset_eq_bands),
+                            style = MaterialTheme.typography.labelLargeEmphasized,
+                        )
                     }
                 }
-
-                Spacer(modifier = Modifier.height(UiDimens.Medium))
 
                 val bandLabels = BuiltinPresets.eqBandLabelsForCount(bandCount)
 
-                Column(
-                    modifier = Modifier.heightIn(max = UiDimens.EqBandListMaxHeight).verticalScroll(rememberScrollState()),
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f, fill = false),
+                    shape = MaterialTheme.shapes.large,
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
                 ) {
-                    bandLabels.forEachIndexed { index, label ->
-                        if (index < localBands.size) {
-                            var showBandEdit by remember { mutableStateOf(false) }
-                            val haptic = rememberHapticFeedback()
-                            val scope = rememberCoroutineScope()
-                            var lastHapticStep by remember {
-                                mutableIntStateOf((localBands[index] * 10f).roundToInt())
-                            }
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = UiDimens.EqBandListMaxHeight)
+                            .verticalScroll(rememberScrollState())
+                            .padding(horizontal = 14.dp, vertical = 8.dp),
+                    ) {
+                        bandLabels.forEachIndexed { index, label ->
+                            if (index < localBands.size) {
+                                var showBandEdit by remember { mutableStateOf(false) }
+                                val haptic = rememberHapticFeedback()
+                                val scope = rememberCoroutineScope()
+                                var lastHapticStep by remember {
+                                    mutableIntStateOf((localBands[index] * 10f).roundToInt())
+                                }
 
-                            val applyBandChange = { newVal: Float ->
-                                localBands[index] = newVal.coerceIn(DB_MIN, DB_MAX)
-                                val list =
-                                    localBands.map { String.format(Locale.US, "%.1f", it).toDouble() }
-                                onBandsChange(list)
-                            }
+                                val applyBandChange = { newVal: Float ->
+                                    localBands[index] = newVal.coerceIn(DB_MIN, DB_MAX)
+                                    val list =
+                                        localBands.map { String.format(Locale.US, "%.1f", it).toDouble() }
+                                    onBandsChange(list)
+                                }
 
-                            Row(
-                                modifier = Modifier.fillMaxWidth().height(UiDimens.ListRowHeight),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Text(
-                                    text = label,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    modifier = Modifier.width(UiDimens.SwitchSlotHeight),
-                                )
-                                Slider(
-                                    value = localBands[index],
-                                    onValueChange = {
-                                        val hapticStep = (it * 10f).roundToInt()
-                                        if (hapticStep != lastHapticStep) {
-                                            scope.launch {
-                                                haptic.performHaptic(
-                                                    HapticFeedbackHelper.HapticIntensity.TEXTURE_TICK,
-                                                )
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(UiDimens.ListRowHeight),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    Text(
+                                        text = label,
+                                        style = MaterialTheme.typography.labelMediumEmphasized,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.width(44.dp),
+                                    )
+                                    Slider(
+                                        value = localBands[index],
+                                        onValueChange = {
+                                            val hapticStep = (it * 10f).roundToInt()
+                                            if (hapticStep != lastHapticStep) {
+                                                scope.launch {
+                                                    haptic.performHaptic(
+                                                        HapticFeedbackHelper.HapticIntensity.TEXTURE_TICK,
+                                                    )
+                                                }
+                                                lastHapticStep = hapticStep
                                             }
-                                            lastHapticStep = hapticStep
-                                        }
-                                        applyBandChange(it)
-                                    },
-                                    valueRange = DB_MIN..DB_MAX,
-                                    modifier = Modifier.weight(1f),
-                                    colors =
-                                        SliderDefaults.colors(
+                                            applyBandChange(it)
+                                        },
+                                        valueRange = DB_MIN..DB_MAX,
+                                        modifier = Modifier.weight(1f),
+                                        colors = SliderDefaults.colors(
+                                            thumbColor = MaterialTheme.colorScheme.primary,
+                                            activeTrackColor = MaterialTheme.colorScheme.primary,
+                                            inactiveTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                                             activeTickColor = Color.Transparent,
                                             inactiveTickColor = Color.Transparent,
                                         ),
-                                )
-                                Spacer(modifier = Modifier.width(UiDimens.Large))
-                                Text(
-                                    text = "${"%.1f".format(localBands[index])}dB",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    modifier =
-                                        Modifier
-                                            .width(UiDimens.ValueColumnWidth)
-                                            .heightIn(min = UiDimens.SwitchSlotHeight)
-                                            .clickable(role = Role.Button) { showBandEdit = true },
-                                    maxLines = 1,
-                                )
-                            }
+                                    )
+                                    Surface(
+                                        onClick = { showBandEdit = true },
+                                        shape = CircleShape,
+                                        color = MaterialTheme.colorScheme.primaryContainer,
+                                        modifier = Modifier.semantics { role = Role.Button },
+                                    ) {
+                                        Text(
+                                            text = "${"%.1f".format(localBands[index])}dB",
+                                            style = MaterialTheme.typography.labelSmallEmphasized,
+                                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                            maxLines = 1,
+                                        )
+                                    }
+                                }
+                                if (index < localBands.lastIndex && index < bandLabels.lastIndex) {
+                                    HorizontalDivider(
+                                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
+                                    )
+                                }
 
-                            if (showBandEdit) {
-                                NumberInputDialog(
-                                    label = label,
-                                    edit =
-                                        SliderEdit(
-                                            displayValue = localBands[index].toDouble(),
-                                            displayRange = DB_MIN.toDouble()..DB_MAX.toDouble(),
-                                            decimals = 1,
-                                            unit = "dB",
-                                            onCommit = { applyBandChange(it.toFloat()) },
-                                        ),
-                                    onDismiss = { showBandEdit = false },
-                                )
+                                if (showBandEdit) {
+                                    NumberInputDialog(
+                                        label = label,
+                                        edit =
+                                            SliderEdit(
+                                                displayValue = localBands[index].toDouble(),
+                                                displayRange = DB_MIN.toDouble()..DB_MAX.toDouble(),
+                                                decimals = 1,
+                                                unit = "dB",
+                                                onCommit = { applyBandChange(it.toFloat()) },
+                                            ),
+                                        onDismiss = { showBandEdit = false },
+                                    )
+                                }
                             }
                         }
                     }
                 }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                ) {
+                    FilledTonalButton(
+                        onClick = onDismiss,
+                        shape = CircleShape,
+                    ) {
+                        Text(
+                            text = stringResource(android.R.string.ok),
+                            style = MaterialTheme.typography.labelLargeEmphasized,
+                        )
+                    }
+                }
             }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(android.R.string.ok))
-            }
-        },
-    )
+        }
+    }
 
     if (showSaveDialog) {
         InputDialog(

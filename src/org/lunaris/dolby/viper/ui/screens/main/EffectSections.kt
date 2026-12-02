@@ -1,14 +1,32 @@
+@file:OptIn(
+    androidx.compose.foundation.ExperimentalFoundationApi::class,
+    androidx.compose.material3.ExperimentalMaterial3Api::class,
+    androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class,
+)
+
 package org.lunaris.dolby.viper.ui.screens.main
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,67 +36,91 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.TrendingUp
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.AspectRatio
-import androidx.compose.material.icons.filled.BlurCircular
-import androidx.compose.material.icons.filled.BlurOn
-import androidx.compose.material.icons.filled.CandlestickChart
-import androidx.compose.material.icons.filled.Compress
-import androidx.compose.material.icons.filled.CrisisAlert
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Equalizer
-import androidx.compose.material.icons.filled.GraphicEq
-import androidx.compose.material.icons.filled.Headphones
-import androidx.compose.material.icons.filled.HealthAndSafety
-import androidx.compose.material.icons.filled.Hearing
-import androidx.compose.material.icons.filled.Insights
-import androidx.compose.material.icons.filled.Memory
-import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.Psychology
-import androidx.compose.material.icons.filled.RestartAlt
-import androidx.compose.material.icons.filled.SettingsInputComponent
-import androidx.compose.material.icons.filled.SpatialAudio
-import androidx.compose.material.icons.filled.SpeakerPhone
-import androidx.compose.material.icons.filled.SurroundSound
-import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material.icons.filled.VerticalAlignCenter
-import androidx.compose.material.icons.filled.Waves
+import androidx.compose.material.icons.automirrored.rounded.TrendingUp
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.AspectRatio
+import androidx.compose.material.icons.rounded.BlurCircular
+import androidx.compose.material.icons.rounded.BlurOn
+import androidx.compose.material.icons.rounded.CandlestickChart
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Compress
+import androidx.compose.material.icons.rounded.CrisisAlert
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Equalizer
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.Headphones
+import androidx.compose.material.icons.rounded.HealthAndSafety
+import androidx.compose.material.icons.rounded.Hearing
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Insights
+import androidx.compose.material.icons.rounded.Memory
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Psychology
+import androidx.compose.material.icons.rounded.RestartAlt
+import androidx.compose.material.icons.rounded.SettingsInputComponent
+import androidx.compose.material.icons.rounded.SpatialAudio
+import androidx.compose.material.icons.rounded.SpeakerPhone
+import androidx.compose.material.icons.rounded.SurroundSound
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.VerticalAlignCenter
+import androidx.compose.material.icons.rounded.Waves
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.PrimaryScrollableTabRow
-import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
-import androidx.compose.material3.Tab
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.launch
 import org.lunaris.dolby.R
+import org.lunaris.dolby.ui.components.expressivePress
+import org.lunaris.dolby.utils.HapticFeedbackHelper
+import org.lunaris.dolby.utils.rememberHapticFeedback
 import org.lunaris.dolby.viper.effect.EffectState
 import org.lunaris.dolby.viper.effect.Effects
 import org.lunaris.dolby.viper.effect.compressorAdaptAmountToSeconds
@@ -105,30 +147,15 @@ import kotlin.math.log10
 import kotlin.math.pow
 import kotlin.math.roundToInt
 
-private val EffectHorizontalPadding = UiDimens.Standard
-private val DynamicEqTabHorizontalPadding = EffectHorizontalPadding
-private val DynamicEqTabVerticalPadding = UiDimens.Large
-private val DynamicEqTabIconSize = UiDimens.IconSmall
-private val DynamicSystemButtonIconSize = EffectHorizontalPadding
-private val DynamicSystemButtonIconSpacing = UiDimens.XSmall
-private val DynamicSystemButtonSpacing = UiDimens.Medium
-private val EffectCardHorizontalPadding = 0.dp
-private val EffectCardVerticalPadding = 0.dp
-private val EffectContentPadding = EffectHorizontalPadding
-private val EffectHeaderIconSize = UiDimens.IconMedium
-private val EffectHeaderIconSpacing = UiDimens.Large
-private val EffectHeaderHorizontalPadding = EffectHorizontalPadding
-private val EffectHeaderVerticalPadding = UiDimens.Large
-private val EffectSwitchPlaceholderHeight = UiDimens.SwitchSlotHeight
+private val EffectHorizontalPadding = 20.dp
+private val EffectContentPadding = 20.dp
+private val EffectHeaderVerticalPadding = 16.dp
 
 private fun scaleToDb(scale: Number): Double = 20.0 * log10(scale.toDouble())
 
 private fun dbToScale(db: Double): Float = 10.0.pow(db / 20.0).toFloat()
 
-@OptIn(
-    androidx.compose.foundation.ExperimentalFoundationApi::class,
-    androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class,
-)
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun EffectSection(
     title: String,
@@ -146,124 +173,224 @@ fun EffectSection(
     var expanded by rememberSaveable { mutableStateOf(initiallyExpanded) }
     var showHelpDialog by rememberSaveable { mutableStateOf(false) }
     val haptic = LocalHapticFeedback.current
+    val appHaptic = rememberHapticFeedback()
+    val scope = rememberCoroutineScope()
+    val headerInteraction = remember { MutableInteractionSource() }
+
+    val iconContainerColor by animateColorAsState(
+        targetValue = if (enabled) {
+            MaterialTheme.colorScheme.primaryContainer
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerHigh
+        },
+        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+        label = "effect_icon_bg",
+    )
+    val iconTintColor by animateColorAsState(
+        targetValue = if (enabled) {
+            MaterialTheme.colorScheme.onPrimaryContainer
+        } else {
+            MaterialTheme.colorScheme.onSurfaceVariant
+        },
+        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+        label = "effect_icon_tint",
+    )
+    val titleColor by animateColorAsState(
+        targetValue = if (enabled) {
+            MaterialTheme.colorScheme.onSurface
+        } else {
+            MaterialTheme.colorScheme.onSurfaceVariant
+        },
+        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+        label = "effect_title_color",
+    )
+    val iconScale by animateFloatAsState(
+        targetValue = if (enabled) 1.04f else 1f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMedium,
+        ),
+        label = "effect_icon_scale",
+    )
+    val chevronRotation by animateFloatAsState(
+        targetValue = if (expanded) 180f else 0f,
+        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+        label = "effect_chevron_rotation",
+    )
 
     Card(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .padding(
-                    horizontal = EffectCardHorizontalPadding,
-                    vertical = EffectCardVerticalPadding,
-                ),
+        modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.extraLarge,
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        colors =
-            CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-            ),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        ),
     ) {
         Column {
             Row(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .then(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(MaterialTheme.shapes.extraLarge)
+                    .combinedClickable(
+                        interactionSource = headerInteraction,
+                        indication = LocalIndication.current,
+                        onClick = {
                             if (toggleOnly) {
-                                Modifier.combinedClickable(
-                                    onClick = {},
-                                    onLongClick = {
-                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                        showHelpDialog = true
-                                    },
-                                )
+                                if (hasEnableSwitch) {
+                                    scope.launch {
+                                        appHaptic.performHaptic(HapticFeedbackHelper.HapticIntensity.CLICK)
+                                    }
+                                    onEnabledChange(!enabled)
+                                }
                             } else {
-                                Modifier.combinedClickable(
-                                    onClick = { expanded = !expanded },
-                                    onLongClick = {
-                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                        showHelpDialog = true
-                                    },
-                                )
-                            },
-                        ).padding(
-                            horizontal = EffectHeaderHorizontalPadding,
-                            vertical = EffectHeaderVerticalPadding,
-                        ),
+                                scope.launch {
+                                    appHaptic.performHaptic(HapticFeedbackHelper.HapticIntensity.TICK)
+                                }
+                                expanded = !expanded
+                            }
+                        },
+                        onLongClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            showHelpDialog = true
+                        },
+                    )
+                    .padding(
+                        horizontal = EffectHorizontalPadding,
+                        vertical = EffectHeaderVerticalPadding,
+                    ),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (icon != null) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        modifier = Modifier.size(EffectHeaderIconSize),
-                        tint = if (enabled) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                    )
-                    Spacer(modifier = Modifier.width(EffectHeaderIconSpacing))
+                    Surface(
+                        modifier = Modifier
+                            .size(42.dp)
+                            .graphicsLayer {
+                                scaleX = iconScale
+                                scaleY = iconScale
+                            },
+                        shape = RoundedCornerShape(14.dp),
+                        color = iconContainerColor,
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = icon,
+                                contentDescription = null,
+                                modifier = Modifier.size(22.dp),
+                                tint = iconTintColor,
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.width(12.dp))
                 }
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleMediumEmphasized,
-                    color = if (enabled) {
-                        MaterialTheme.colorScheme.onSurface
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-                    modifier = Modifier.weight(1f),
+                    color = titleColor,
+                    modifier = Modifier
+                        .weight(1f)
+                        .semantics { heading() },
                 )
+                if (!toggleOnly) {
+                    Icon(
+                        imageVector = Icons.Rounded.ExpandMore,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier
+                            .padding(horizontal = 6.dp)
+                            .size(22.dp)
+                            .graphicsLayer { rotationZ = chevronRotation },
+                    )
+                }
                 if (hasEnableSwitch) {
                     Switch(
                         checked = enabled,
-                        onCheckedChange = onEnabledChange,
+                        onCheckedChange = { checked ->
+                            scope.launch {
+                                appHaptic.performHaptic(HapticFeedbackHelper.HapticIntensity.CLICK)
+                            }
+                            onEnabledChange(checked)
+                        },
+                        thumbContent = {
+                            Crossfade(
+                                targetState = enabled,
+                                animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+                                label = "effect_switch_icon",
+                            ) { isChecked ->
+                                Icon(
+                                    imageVector = if (isChecked) Icons.Rounded.Check else Icons.Rounded.Close,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(SwitchDefaults.IconSize),
+                                )
+                            }
+                        },
                     )
-                } else {
-                    Spacer(modifier = Modifier.height(EffectSwitchPlaceholderHeight))
                 }
             }
 
             if (!toggleOnly) {
                 AnimatedVisibility(
                     visible = expanded,
-                    enter = expandVertically(MaterialTheme.motionScheme.defaultSpatialSpec()),
-                    exit = shrinkVertically(MaterialTheme.motionScheme.defaultSpatialSpec()),
+                    enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) +
+                        expandVertically(MaterialTheme.motionScheme.defaultSpatialSpec()),
+                    exit = fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()) +
+                        shrinkVertically(MaterialTheme.motionScheme.fastSpatialSpec()),
                 ) {
                     Column(
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(
-                                    start = EffectContentPadding,
-                                    end = EffectContentPadding,
-                                    bottom = EffectContentPadding,
-                                ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(
+                                start = EffectContentPadding,
+                                end = EffectContentPadding,
+                                bottom = EffectContentPadding,
+                            ),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         content()
-                        if (onReset != null) {
-                            Spacer(modifier = Modifier.height(UiDimens.Medium))
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.End,
-                                verticalAlignment = Alignment.CenterVertically,
+
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 4.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            FilledTonalIconButton(
+                                onClick = { showHelpDialog = true },
+                                modifier = Modifier.size(36.dp),
+                                colors = IconButtonDefaults.filledTonalIconButtonColors(
+                                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                ),
                             ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Info,
+                                    contentDescription = title,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
+
+                            if (onReset != null) {
                                 TextButton(
-                                    onClick = onReset,
-                                    shapes = ButtonDefaults.shapes(),
+                                    onClick = {
+                                        scope.launch {
+                                            appHaptic.performHaptic(HapticFeedbackHelper.HapticIntensity.CLICK)
+                                        }
+                                        onReset()
+                                    },
+                                    shape = CircleShape,
                                     colors = ButtonDefaults.textButtonColors(
                                         contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                                     ),
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Default.RestartAlt,
+                                        imageVector = Icons.Rounded.RestartAlt,
                                         contentDescription = null,
-                                        modifier = Modifier.size(UiDimens.IconSmall),
+                                        modifier = Modifier.size(18.dp),
                                     )
-                                    Spacer(modifier = Modifier.width(UiDimens.Compact))
+                                    Spacer(modifier = Modifier.width(6.dp))
                                     Text(
                                         text = stringResource(R.string.action_reset),
-                                        style = MaterialTheme.typography.labelMedium,
+                                        style = MaterialTheme.typography.labelLargeEmphasized,
                                     )
                                 }
                             }
@@ -276,30 +403,65 @@ fun EffectSection(
 
     if (showHelpDialog) {
         AlertDialog(
-            modifier = Modifier.fillMaxWidth(0.9f),
+            modifier = Modifier.fillMaxWidth(0.92f),
             properties = DialogProperties(usePlatformDefaultWidth = false),
             onDismissRequest = { showHelpDialog = false },
-            title = { Text(text = title) },
-            text = {
-                val maxHeight =
-                    with(LocalDensity.current) {
-                        LocalWindowInfo.current.containerSize.height
-                            .toDp() / 2
+            icon = {
+                Surface(
+                    modifier = Modifier.size(60.dp),
+                    shape = MaterialShapes.Cookie9Sided.toShape(),
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = icon ?: Icons.Rounded.Info,
+                            contentDescription = null,
+                            modifier = Modifier.size(28.dp),
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        )
                     }
+                }
+            },
+            title = {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.headlineSmallEmphasized,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center,
+                )
+            },
+            text = {
+                val maxHeight = with(LocalDensity.current) {
+                    LocalWindowInfo.current.containerSize.height.toDp() / 2
+                }
                 Column(
-                    modifier =
-                        Modifier
-                            .heightIn(max = maxHeight)
-                            .verticalScroll(rememberScrollState()),
+                    modifier = Modifier
+                        .heightIn(max = maxHeight)
+                        .verticalScroll(rememberScrollState()),
                 ) {
                     RichText(text = stringResource(descriptionRes))
                 }
             },
             confirmButton = {
-                TextButton(onClick = { showHelpDialog = false }) {
-                    Text(text = stringResource(android.R.string.ok))
+                Button(
+                    onClick = { showHelpDialog = false },
+                    shape = CircleShape,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                    ),
+                ) {
+                    Text(
+                        text = stringResource(android.R.string.ok),
+                        style = MaterialTheme.typography.labelLargeEmphasized,
+                    )
                 }
             },
+            shape = MaterialTheme.shapes.extraLarge,
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            iconContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            titleContentColor = MaterialTheme.colorScheme.onSurface,
+            textContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }
@@ -322,7 +484,7 @@ fun MasterLimiterRows(
         onEnabledChange = {},
         onReset = { viewModel.resetEffect(Effects.masterLimiter) },
         descriptionRes = R.string.effect_desc_master_limiter,
-        icon = Icons.Default.Tune,
+        icon = Icons.Rounded.Tune,
         hasEnableSwitch = false,
         initiallyExpanded = true,
     ) {
@@ -390,7 +552,7 @@ fun PlaybackGainSection(
         onEnabledChange = viewModel::setPlaybackGainControlEnabled,
         onReset = { viewModel.resetEffect(Effects.playbackGainControl) },
         descriptionRes = R.string.effect_desc_playback_gain_control,
-        icon = Icons.AutoMirrored.Filled.TrendingUp,
+        icon = Icons.AutoMirrored.Rounded.TrendingUp,
     ) {
         LabeledSlider(
             label = stringResource(R.string.label_strength),
@@ -465,7 +627,7 @@ fun LUFSTargetingSection(
         onEnabledChange = viewModel::setLufsEnabled,
         onReset = { viewModel.resetEffect(Effects.lufs) },
         descriptionRes = R.string.effect_desc_lufs_targeting,
-        icon = Icons.Default.CrisisAlert,
+        icon = Icons.Rounded.CrisisAlert,
     ) {
         LabeledSlider(
             label = stringResource(R.string.label_lufs_target_lufs),
@@ -547,7 +709,7 @@ fun FetCompressorSection(
         onEnabledChange = viewModel::setFetCompressorEnabled,
         onReset = { viewModel.resetEffect(Effects.fetCompressor) },
         descriptionRes = R.string.effect_desc_fet_compressor,
-        icon = Icons.Default.VerticalAlignCenter,
+        icon = Icons.Rounded.VerticalAlignCenter,
     ) {
         LabeledSlider(
             label = stringResource(R.string.label_threshold),
@@ -865,28 +1027,116 @@ fun MultibandCompressorSection(
         onEnabledChange = viewModel::setMultibandCompressorEnabled,
         onReset = { viewModel.resetEffect(Effects.multibandCompressor) },
         descriptionRes = R.string.effect_desc_multiband_compressor,
-        icon = Icons.Default.Compress,
+        icon = Icons.Rounded.Compress,
     ) {
-        PrimaryTabRow(selectedTabIndex = selectedTab) {
-            tabNames.forEachIndexed { index, title ->
-                Tab(
-                    selected = selectedTab == index,
-                    onClick = { selectedTab = index },
-                    text = { Text(title) },
-                )
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .selectableGroup(),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    tabNames.forEachIndexed { index, title ->
+                        val selected = selectedTab == index
+                        val interactionSource = remember { MutableInteractionSource() }
+                        val pressed by interactionSource.collectIsPressedAsState()
+                        val corner by animateDpAsState(
+                            targetValue = when {
+                                pressed -> 10.dp
+                                selected -> 22.dp
+                                else -> 8.dp
+                            },
+                            animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+                            label = "mbc_tab_corner",
+                        )
+                        val startCorner = if (index == 0) 22.dp else corner
+                        val endCorner = if (index == tabNames.lastIndex) 22.dp else corner
+                        val itemBg by animateColorAsState(
+                            targetValue = if (selected) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.surfaceContainerHighest
+                            },
+                            animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+                            label = "mbc_tab_bg",
+                        )
+                        val itemFg by animateColorAsState(
+                            targetValue = if (selected) {
+                                MaterialTheme.colorScheme.onPrimary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                            animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+                            label = "mbc_tab_fg",
+                        )
+
+                        Surface(
+                            selected = selected,
+                            onClick = {
+                                if (!selected) {
+                                    selectedTab = index
+                                }
+                            },
+                            interactionSource = interactionSource,
+                            modifier = Modifier
+                                .weight(1f)
+                                .expressivePress(interactionSource = interactionSource, scaleDown = 0.95f)
+                                .semantics { role = Role.Tab },
+                            shape = RoundedCornerShape(
+                                topStart = startCorner,
+                                bottomStart = startCorner,
+                                topEnd = endCorner,
+                                bottomEnd = endCorner,
+                            ),
+                            color = itemBg,
+                            contentColor = itemFg,
+                        ) {
+                            Box(
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 10.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    text = title,
+                                    style = if (selected) {
+                                        MaterialTheme.typography.labelLargeEmphasized
+                                    } else {
+                                        MaterialTheme.typography.labelLarge
+                                    },
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+                    }
+                }
+
+                val lowFreq =
+                    if (b == 0) 20 else crossovers.getOrElse(b - 1) { crossoverDefaults.getOrElse(b - 1) { 20 } }
+                val highFreq =
+                    if (b < 4) crossovers.getOrElse(b) { crossoverDefaults.getOrElse(b) { 20000 } } else 20000
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                ) {
+                    Text(
+                        text = "$lowFreq - ${if (b < 4) "$highFreq" else "20000+"} Hz",
+                        style = MaterialTheme.typography.labelMediumEmphasized,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                    )
+                }
             }
         }
-
-        val lowFreq =
-            if (b == 0) 20 else crossovers.getOrElse(b - 1) { crossoverDefaults.getOrElse(b - 1) { 20 } }
-        val highFreq =
-            if (b < 4) crossovers.getOrElse(b) { crossoverDefaults.getOrElse(b) { 20000 } } else 20000
-        Text(
-            text = "$lowFreq - ${if (b < 4) "$highFreq" else "20000+"} Hz",
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = UiDimens.Medium, bottom = UiDimens.XSmall),
-        )
 
         LabeledSwitch(
             label = stringResource(R.string.label_band_enabled),
@@ -1140,7 +1390,7 @@ fun DdcSection(
         onEnabledChange = viewModel::setDdcEnabled,
         onReset = { viewModel.resetEffect(Effects.ddc) },
         descriptionRes = R.string.effect_desc_ddc,
-        icon = Icons.Default.SettingsInputComponent,
+        icon = Icons.Rounded.SettingsInputComponent,
     ) {
         LabeledDropdown(
             label = stringResource(R.string.label_ddc_device),
@@ -1171,7 +1421,7 @@ fun SpectrumExtensionSection(
         onEnabledChange = viewModel::setSpectrumExtensionEnabled,
         onReset = { viewModel.resetEffect(Effects.spectrumExtension) },
         descriptionRes = R.string.effect_desc_spectrum_extension,
-        icon = Icons.Default.Waves,
+        icon = Icons.Rounded.Waves,
     ) {
         LabeledSlider(
             label = stringResource(R.string.label_strength),
@@ -1237,7 +1487,7 @@ fun EqualizerSection(
         onEnabledChange = onEnabledChange,
         onReset = { viewModel.resetEffect(Effects.equalizer) },
         descriptionRes = R.string.effect_desc_equalizer,
-        icon = Icons.Default.Equalizer,
+        icon = Icons.Rounded.Equalizer,
     ) {
         var showEqDialog by remember { mutableStateOf(false) }
 
@@ -1302,6 +1552,7 @@ fun DynamicEqSection(
     var selectedTab by remember { mutableIntStateOf(0) }
     val safeTab = if (bandCount > 0) selectedTab.coerceIn(0, bandCount - 1) else 0
     var deleteBandIndex by remember { mutableIntStateOf(-1) }
+    val haptic = LocalHapticFeedback.current
 
     fun formatFreq(hz: Int): String =
         when {
@@ -1335,54 +1586,94 @@ fun DynamicEqSection(
         onEnabledChange = viewModel::setDynamicEqEnabled,
         onReset = { viewModel.resetEffect(Effects.dynamicEq) },
         descriptionRes = R.string.effect_desc_dynamic_eq,
-        icon = Icons.Default.Insights,
+        icon = Icons.Rounded.Insights,
     ) {
-        PrimaryScrollableTabRow(
-            selectedTabIndex = safeTab,
-            edgePadding = UiDimens.None,
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .selectableGroup(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             for (i in 0 until bandCount) {
                 val isSelected = safeTab == i
-                val color =
-                    if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier =
-                        Modifier
-                            .combinedClickable(
-                                onClick = { selectedTab = i },
-                                onLongClick = { if (bandCount > 1) deleteBandIndex = i },
-                            ).padding(
-                                horizontal = DynamicEqTabHorizontalPadding,
-                                vertical = DynamicEqTabVerticalPadding,
-                            ),
+                val chipInteraction = remember { MutableInteractionSource() }
+                val chipBg by animateColorAsState(
+                    targetValue = if (isSelected) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.surfaceContainerHigh
+                    },
+                    animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+                    label = "dyneq_chip_bg",
+                )
+                val chipFg by animateColorAsState(
+                    targetValue = if (isSelected) {
+                        MaterialTheme.colorScheme.onPrimary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                    animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+                    label = "dyneq_chip_fg",
+                )
+
+                Surface(
+                    shape = CircleShape,
+                    color = chipBg,
+                    contentColor = chipFg,
+                    modifier = Modifier
+                        .expressivePress(chipInteraction, scaleDown = 0.94f)
+                        .clip(CircleShape)
+                        .combinedClickable(
+                            interactionSource = chipInteraction,
+                            indication = LocalIndication.current,
+                            onClick = { selectedTab = i },
+                            onLongClick = {
+                                if (bandCount > 1) {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    deleteBandIndex = i
+                                }
+                            },
+                        )
+                        .semantics { role = Role.Tab },
                 ) {
                     Text(
                         text = formatFreq(freqs.getOrElse(i) { 1000 }),
-                        color = color,
-                        style = MaterialTheme.typography.labelLarge,
+                        style = if (isSelected) {
+                            MaterialTheme.typography.labelLargeEmphasized
+                        } else {
+                            MaterialTheme.typography.labelLarge
+                        },
+                        maxLines = 1,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
                     )
                 }
             }
             val lastFreq = if (bandCount > 0) freqs.getOrElse(bandCount - 1) { 0 } else 0
             if (bandCount < 10 && lastFreq < 20000) {
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier =
-                        Modifier
-                            .clickable {
-                                viewModel.addDynamicEqBand()
-                                selectedTab = bandCount
-                            }.padding(
-                                horizontal = DynamicEqTabHorizontalPadding,
-                                vertical = DynamicEqTabVerticalPadding,
-                            ),
+                val addInteraction = remember { MutableInteractionSource() }
+                Surface(
+                    onClick = {
+                        viewModel.addDynamicEqBand()
+                        selectedTab = bandCount
+                    },
+                    interactionSource = addInteraction,
+                    modifier = Modifier.expressivePress(addInteraction, scaleDown = 0.94f),
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                 ) {
-                    Icon(
-                        Icons.Default.Add,
-                        contentDescription = null,
-                        modifier = Modifier.size(DynamicEqTabIconSize),
-                    )
+                    Box(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Add,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
                 }
             }
         }
@@ -1537,7 +1828,7 @@ fun ConvolverSection(
         onEnabledChange = viewModel::setConvolverEnabled,
         onReset = { viewModel.resetEffect(Effects.convolver) },
         descriptionRes = R.string.effect_desc_convolver,
-        icon = Icons.Default.BlurCircular,
+        icon = Icons.Rounded.BlurCircular,
     ) {
         LabeledDropdown(
             label = stringResource(R.string.label_convolver_kernel),
@@ -1583,7 +1874,7 @@ fun FieldSurroundSection(
         onEnabledChange = viewModel::setFieldSurroundEnabled,
         onReset = { viewModel.resetEffect(Effects.fieldSurround) },
         descriptionRes = R.string.effect_desc_field_surround,
-        icon = Icons.Default.SurroundSound,
+        icon = Icons.Rounded.SurroundSound,
     ) {
         LabeledSlider(
             label = stringResource(R.string.label_field_surround_widening),
@@ -1655,7 +1946,7 @@ fun DiffSurroundSection(
         onEnabledChange = viewModel::setDiffSurroundEnabled,
         onReset = { viewModel.resetEffect(Effects.diffSurround) },
         descriptionRes = R.string.effect_desc_diff_surround,
-        icon = Icons.Default.SpatialAudio,
+        icon = Icons.Rounded.SpatialAudio,
     ) {
         LabeledSlider(
             label = stringResource(R.string.label_delay),
@@ -1731,7 +2022,7 @@ fun StereoImagerSection(
         onEnabledChange = viewModel::setStereoImagerEnabled,
         onReset = { viewModel.resetEffect(Effects.stereoImager) },
         descriptionRes = R.string.effect_desc_stereo_imager,
-        icon = Icons.Default.AspectRatio,
+        icon = Icons.Rounded.AspectRatio,
     ) {
         LabeledSlider(
             label = stringResource(R.string.label_stereo_imager_low_width),
@@ -1828,7 +2119,7 @@ fun HeadphoneSurroundSection(
         onEnabledChange = viewModel::setHeadphoneSurroundEnabled,
         onReset = { viewModel.resetEffect(Effects.headphoneSurround) },
         descriptionRes = R.string.effect_desc_headphone_surround,
-        icon = Icons.Default.Headphones,
+        icon = Icons.Rounded.Headphones,
     ) {
         LabeledSlider(
             label = stringResource(R.string.label_vhe_quality),
@@ -1866,7 +2157,7 @@ fun ReverberationSection(
         onEnabledChange = viewModel::setReverbEnabled,
         onReset = { viewModel.resetEffect(Effects.reverb) },
         descriptionRes = R.string.effect_desc_reverb,
-        icon = Icons.Default.BlurOn,
+        icon = Icons.Rounded.BlurOn,
     ) {
         LabeledSlider(
             label = stringResource(R.string.label_reverb_room_size),
@@ -1980,7 +2271,7 @@ fun DynamicSystemSection(
         onEnabledChange = viewModel::setDynamicSystemEnabled,
         onReset = { viewModel.resetEffect(Effects.dynamicSystem) },
         descriptionRes = R.string.effect_desc_dynamic_system,
-        icon = Icons.Default.CandlestickChart,
+        icon = Icons.Rounded.CandlestickChart,
     ) {
         val presetName =
             dsPresets.find { it.id == dsPresetId }?.let { resolvePresetName(it) }
@@ -1994,33 +2285,56 @@ fun DynamicSystemSection(
 
         FlowRow(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(DynamicSystemButtonSpacing),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            TextButton(onClick = { showSaveDialog = true }) {
-                Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(DynamicSystemButtonIconSize))
-                Spacer(modifier = Modifier.width(DynamicSystemButtonIconSpacing))
-                Text(stringResource(R.string.action_save))
+            FilledTonalButton(
+                onClick = { showSaveDialog = true },
+                shape = CircleShape,
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+            ) {
+                Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = stringResource(R.string.action_save),
+                    style = MaterialTheme.typography.labelLargeEmphasized,
+                )
             }
-            TextButton(
+            OutlinedButton(
                 onClick = { deletePresetId = dsPresetId },
                 enabled = dsPresetId != null,
+                shape = CircleShape,
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    contentColor = MaterialTheme.colorScheme.error,
+                ),
             ) {
                 Icon(
-                    Icons.Default.Delete,
+                    Icons.Rounded.Delete,
                     contentDescription = null,
-                    modifier = Modifier.size(DynamicSystemButtonIconSize),
+                    modifier = Modifier.size(16.dp),
                 )
-                Spacer(modifier = Modifier.width(DynamicSystemButtonIconSpacing))
-                Text(stringResource(R.string.action_delete))
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = stringResource(R.string.action_delete),
+                    style = MaterialTheme.typography.labelLargeEmphasized,
+                )
             }
-            TextButton(onClick = onReset) {
+            TextButton(
+                onClick = onReset,
+                shape = CircleShape,
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+            ) {
                 Icon(
-                    Icons.Default.RestartAlt,
+                    Icons.Rounded.RestartAlt,
                     contentDescription = null,
-                    modifier = Modifier.size(DynamicSystemButtonIconSize),
+                    modifier = Modifier.size(16.dp),
                 )
-                Spacer(modifier = Modifier.width(DynamicSystemButtonIconSpacing))
-                Text(stringResource(R.string.action_reset_coefficients))
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = stringResource(R.string.action_reset_coefficients),
+                    style = MaterialTheme.typography.labelLargeEmphasized,
+                )
             }
         }
 
@@ -2196,7 +2510,7 @@ fun TubeSimulatorSection(
         onEnabledChange = viewModel::setTubeSimulatorEnabled,
         onReset = { viewModel.resetEffect(Effects.tubeSimulator) },
         descriptionRes = R.string.effect_desc_tube_simulator,
-        icon = Icons.Default.MusicNote,
+        icon = Icons.Rounded.MusicNote,
     ) {
         LabeledDropdown(
             label = stringResource(R.string.label_tube_model),
@@ -2265,7 +2579,7 @@ fun PsychoacousticBassSection(
         onEnabledChange = viewModel::setPsychoacousticBassEnabled,
         onReset = { viewModel.resetEffect(Effects.psychoacousticBass) },
         descriptionRes = R.string.effect_desc_psychoacoustic_bass,
-        icon = Icons.Default.Psychology,
+        icon = Icons.Rounded.Psychology,
     ) {
         LabeledSlider(
             label = stringResource(R.string.label_psycho_bass_cutoff),
@@ -2353,7 +2667,7 @@ fun ViperBassSection(
         onEnabledChange = viewModel::setBassEnabled,
         onReset = { viewModel.resetEffect(Effects.bass) },
         descriptionRes = R.string.effect_desc_viper_bass,
-        icon = Icons.Default.GraphicEq,
+        icon = Icons.Rounded.GraphicEq,
     ) {
         LabeledDropdown(
             label = stringResource(R.string.label_mode),
@@ -2427,7 +2741,7 @@ fun ViperBassMonoSection(
         onEnabledChange = viewModel::setBassMonoEnabled,
         onReset = { viewModel.resetEffect(Effects.bassMono) },
         descriptionRes = R.string.effect_desc_viper_bass_mono,
-        icon = Icons.Default.GraphicEq,
+        icon = Icons.Rounded.GraphicEq,
     ) {
         LabeledDropdown(
             label = stringResource(R.string.label_mode),
@@ -2499,7 +2813,7 @@ fun ViperClaritySection(
         onEnabledChange = viewModel::setClarityEnabled,
         onReset = { viewModel.resetEffect(Effects.clarity) },
         descriptionRes = R.string.effect_desc_viper_clarity,
-        icon = Icons.Default.Hearing,
+        icon = Icons.Rounded.Hearing,
     ) {
         LabeledDropdown(
             label = stringResource(R.string.label_mode),
@@ -2547,7 +2861,7 @@ fun AuditoryProtectionSection(
         onEnabledChange = viewModel::setCureEnabled,
         onReset = { viewModel.resetEffect(Effects.cure) },
         descriptionRes = R.string.effect_desc_cure,
-        icon = Icons.Default.HealthAndSafety,
+        icon = Icons.Rounded.HealthAndSafety,
     ) {
         LabeledDropdown(
             label = stringResource(R.string.label_cure_strength),
@@ -2582,7 +2896,7 @@ fun AnalogXSection(
         onEnabledChange = viewModel::setAnalogXEnabled,
         onReset = { viewModel.resetEffect(Effects.analogX) },
         descriptionRes = R.string.effect_desc_analogx,
-        icon = Icons.Default.Memory,
+        icon = Icons.Rounded.Memory,
     ) {
         LabeledDropdown(
             label = stringResource(R.string.label_mode),
@@ -2604,7 +2918,7 @@ fun SpeakerOptSection(
         onEnabledChange = viewModel::setSpeakerCorrectionEnabled,
         onReset = { viewModel.resetEffect(Effects.speakerCorrection) },
         descriptionRes = R.string.effect_desc_speaker_correction,
-        icon = Icons.Default.SpeakerPhone,
+        icon = Icons.Rounded.SpeakerPhone,
         toggleOnly = true,
     ) {}
 }
